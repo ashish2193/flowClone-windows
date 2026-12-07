@@ -1,0 +1,255 @@
+<Window x:Class="FlowClone.UI.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="FlowClone Settings"
+        Width="920"
+        Height="650"
+        MinWidth="820"
+        MinHeight="560"
+        WindowStyle="None"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource WindowBackgroundBrush}"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
+
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0"
+                            ResizeBorderThickness="6"
+                            GlassFrameThickness="0"
+                            CornerRadius="0"
+                            UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
+
+    <Border BorderBrush="{DynamicResource WindowBorderBrush}" BorderThickness="1" Background="{DynamicResource WindowBackgroundBrush}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="62" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Grid Grid.Row="0" Margin="24,0" MouseLeftButtonDown="OnHeaderDrag">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="30" Height="30" CornerRadius="15" Background="{DynamicResource AccentBrush}">
+                        <TextBlock Text="&#xE720;"
+                                   FontFamily="{StaticResource IconFont}"
+                                   FontSize="14"
+                                   Foreground="White"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="FlowClone" FontSize="15" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
+                    <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="6" Padding="7,2" Margin="10,0,0,0"
+                            BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1" VerticalAlignment="Center">
+                        <TextBlock Text="Hold to dictate" FontSize="10" Foreground="{DynamicResource TextMutedBrush}" />
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <ComboBox x:Name="ThemeCombo" Width="112" Height="30" Style="{StaticResource AppComboBox}"
+                              DisplayMemberPath="Name" SelectionChanged="OnThemeChanged" />
+                    <Button Style="{StaticResource IconButton}" Margin="8,0,0,0"
+                            ToolTip="Close settings" Click="OnCloseClick">
+                        <TextBlock Text="&#xE8BB;" FontFamily="{StaticResource IconFont}" FontSize="12" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- Body -->
+            <Grid Grid.Row="1" Margin="24,0,24,24">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="196" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Margin="0,4,16,0">
+                    <RadioButton x:Name="NavDictation" GroupName="Nav" Style="{StaticResource NavItem}"
+                                 Tag="&#xE765;" Content="Dictation" IsChecked="True" Checked="OnNavChanged" />
+                    <RadioButton x:Name="NavMicrophone" GroupName="Nav" Style="{StaticResource NavItem}"
+                                 Tag="&#xE720;" Content="Microphone" Checked="OnNavChanged" />
+                    <RadioButton x:Name="NavOpenRouter" GroupName="Nav" Style="{StaticResource NavItem}"
+                                 Tag="&#xE774;" Content="OpenRouter" Checked="OnNavChanged" />
+                    <RadioButton x:Name="NavPrivacy" GroupName="Nav" Style="{StaticResource NavItem}"
+                                 Tag="&#xE72E;" Content="Privacy" Checked="OnNavChanged" />
+
+                    <TextBlock x:Name="VersionText" Style="{StaticResource MutedText}" Margin="12,20,0,0" />
+                </StackPanel>
+
+                <Border Grid.Column="1"
+                        Background="{DynamicResource SurfaceBrush}"
+                        BorderBrush="{DynamicResource BorderBrushSoft}"
+                        BorderThickness="1"
+                        CornerRadius="14">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="26,24">
+                        <Grid>
+                            <!-- Dictation -->
+                            <StackPanel x:Name="DictationPanel">
+                                <TextBlock Text="Dictation" Style="{StaticResource TitleText}" />
+                                <TextBlock Style="{StaticResource CaptionText}" Margin="0,6,0,0"
+                                           Text="Focus a text field in any app, hold the shortcut, speak, then release. FlowClone inserts the cleaned text at the caret." />
+
+                                <TextBlock Text="Shortcut" Style="{StaticResource SectionTitle}" Margin="0,22,0,0" />
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="HotkeyBox" Style="{StaticResource AppTextBox}" IsReadOnly="True"
+                                             Cursor="Hand" ToolTip="Click, then press the shortcut you want."
+                                             PreviewKeyDown="OnHotkeyKeyDown" PreviewKeyUp="OnHotkeyKeyUp"
+                                             GotKeyboardFocus="OnHotkeyFocus" LostKeyboardFocus="OnHotkeyLostFocus" />
+                                    <Button Grid.Column="1" Content="Reset" Style="{StaticResource SecondaryButton}"
+                                            Margin="8,0,0,0" Click="OnResetHotkey" />
+                                </Grid>
+                                <TextBlock x:Name="HotkeyHint" Style="{StaticResource MutedText}" Margin="0,7,0,0"
+                                           Text="Default is Right Alt (not Left Alt). Click the field and press Left Alt if that is more comfortable — a bare modifier is supported." />
+
+                                <TextBlock Text="Mode" Style="{StaticResource SectionTitle}" Margin="0,22,0,0" />
+                                <Border Background="{DynamicResource ControlBackgroundBrush}"
+                                        BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1"
+                                        CornerRadius="9" Padding="3" HorizontalAlignment="Left" Margin="0,8,0,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <RadioButton x:Name="HoldMode" GroupName="Mode" Style="{StaticResource Segment}"
+                                                     Content="Hold to talk" IsChecked="True" Checked="OnModeChanged" />
+                                        <RadioButton x:Name="ToggleMode" GroupName="Mode" Style="{StaticResource Segment}"
+                                                     Content="Press to toggle" Checked="OnModeChanged" />
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock x:Name="HotkeyStatus" Style="{StaticResource MutedText}" Margin="0,10,0,0" />
+
+                                <Border Style="{StaticResource Divider}" />
+                                <TextBlock Style="{StaticResource CaptionText}"
+                                           Text="Fallback if Right Alt is awkward: click the shortcut field and press Ctrl + Shift + Space. Ctrl+Alt+Delete, secure desktops and elevated apps cannot be captured by a normal desktop app." />
+                            </StackPanel>
+
+                            <!-- Microphone -->
+                            <StackPanel x:Name="MicrophonePanel" Visibility="Collapsed">
+                                <TextBlock Text="Microphone" Style="{StaticResource TitleText}" />
+                                <TextBlock Style="{StaticResource CaptionText}" Margin="0,6,0,0"
+                                           Text="FlowClone records from the selected Windows capture endpoint by its stable device id. It never switches device silently." />
+
+                                <TextBlock Text="Input device" Style="{StaticResource SectionTitle}" Margin="0,22,0,0" />
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="MicCombo" Style="{StaticResource AppComboBox}" DisplayMemberPath="Name"
+                                              SelectionChanged="OnMicrophoneChanged" />
+                                    <Button Grid.Column="1" Content="Refresh" Style="{StaticResource SecondaryButton}"
+                                            Margin="8,0,0,0" Click="OnRefreshMicrophones" />
+                                </Grid>
+                                <TextBlock x:Name="MicWarning" Style="{StaticResource MutedText}" Margin="0,7,0,0"
+                                           Foreground="{DynamicResource DangerBrush}" Visibility="Collapsed" />
+
+                                <TextBlock Text="Input level" Style="{StaticResource SectionTitle}" Margin="0,22,0,0" />
+                                <ProgressBar x:Name="LevelMeter" Height="8" Minimum="0" Maximum="1" Margin="0,8,0,0" />
+
+                                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                    <Button x:Name="TestMicButton" Content="Test microphone" Style="{StaticResource SecondaryButton}"
+                                            Click="OnTestMicrophone" />
+                                    <TextBlock x:Name="TestStatus" Style="{StaticResource MutedText}" Margin="12,0,0,0"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <Border Style="{StaticResource Divider}" />
+                                <TextBlock Style="{StaticResource CaptionText}"
+                                           Text="Test records three seconds from the selected device and plays it back. If the device is unplugged during dictation, recording stops and the text is not uploaded." />
+                            </StackPanel>
+
+                            <!-- OpenRouter -->
+                            <StackPanel x:Name="OpenRouterPanel" Visibility="Collapsed">
+                                <TextBlock Text="OpenRouter" Style="{StaticResource TitleText}" />
+                                <TextBlock Style="{StaticResource CaptionText}" Margin="0,6,0,0"
+                                           Text="Audio is sent over HTTPS to one verified audio-capable model. One request per recording; no chat history and no second cleanup call." />
+
+                                <TextBlock Text="API key" Style="{StaticResource SectionTitle}" Margin="0,22,0,0" />
+                                <TextBlock x:Name="KeyStatus" Style="{StaticResource CaptionText}" Margin="0,5,0,0" />
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <PasswordBox x:Name="KeyBox" Style="{StaticResource AppPasswordBox}" />
+                                    <Button Grid.Column="1" x:Name="SaveKeyButton" Content="Save key" Style="{StaticResource PrimaryButton}"
+                                            Margin="8,0,0,0" Click="OnSaveKey" />
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <Button x:Name="TestKeyButton" Content="Test connection" Style="{StaticResource SecondaryButton}"
+                                            Click="OnTestKey" />
+                                    <Button x:Name="RemoveKeyButton" Content="Remove key" Style="{StaticResource SecondaryButton}"
+                                            Margin="8,0,0,0" Click="OnRemoveKey" />
+                                    <TextBlock x:Name="KeyTestStatus" Style="{StaticResource MutedText}" Margin="12,0,0,0"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource MutedText}" Margin="0,8,0,0">
+                                    <Hyperlink NavigateUri="https://openrouter.ai/keys" Foreground="{DynamicResource AccentBrush}"
+                                               RequestNavigate="OnOpenKeysPage">
+                                        <Run Text="Create or manage keys at openrouter.ai/keys" />
+                                    </Hyperlink>
+                                </TextBlock>
+
+                                <Border Style="{StaticResource Divider}" />
+
+                                <TextBlock Text="Model" Style="{StaticResource SectionTitle}" />
+                                <ComboBox x:Name="ModelCombo" Style="{StaticResource AppComboBox}" Margin="0,8,0,0"
+                                          DisplayMemberPath="DisplayName" SelectionChanged="OnModelChanged" />
+                                <TextBlock x:Name="ModelNote" Style="{StaticResource MutedText}" Margin="0,7,0,0" />
+                                <TextBlock Style="{StaticResource MutedText}" Margin="0,7,0,0"
+                                           Text="Only models that accept audio and return formatted text in a single request are listed. Text-only models cannot hear the recording, and transcription-only models cannot format." />
+
+                                <TextBlock Text="Formatting" Style="{StaticResource SectionTitle}" Margin="0,22,0,0" />
+                                <ComboBox x:Name="FormattingCombo" Style="{StaticResource AppComboBox}" Margin="0,8,0,0"
+                                          SelectionChanged="OnFormattingChanged" />
+                                <TextBlock Style="{StaticResource MutedText}" Margin="0,7,0,0"
+                                           Text="Formatting only cleans punctuation, fillers and self-corrections. It never summarises or adds content." />
+
+                                <Border Style="{StaticResource Divider}" />
+
+                                <TextBlock Text="Vocabulary" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Style="{StaticResource MutedText}" Margin="0,6,0,0"
+                                           Text="Optional product names, acronyms or technical terms, one per line. They are sent to OpenRouter with each dictation and used only as spelling hints; unrelated words are never replaced." />
+                                <TextBox x:Name="GlossaryBox" Style="{StaticResource AppTextBox}" Margin="0,8,0,0"
+                                         Height="88" AcceptsReturn="True" TextWrapping="Wrap"
+                                         VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" />
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <Button Content="Save vocabulary" Style="{StaticResource SecondaryButton}"
+                                            Click="OnSaveGlossary" />
+                                    <TextBlock x:Name="GlossaryStatus" Style="{StaticResource MutedText}"
+                                               Margin="12,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Privacy -->
+                            <StackPanel x:Name="PrivacyPanel" Visibility="Collapsed">
+                                <TextBlock Text="Privacy" Style="{StaticResource TitleText}" />
+                                <TextBlock Style="{StaticResource CaptionText}" Margin="0,6,0,0"
+                                           Text="FlowClone is a local tray utility. It has no accounts, no telemetry and no transcript history." />
+
+                                <StackPanel Margin="0,18,0,0">
+                                    <TextBlock Style="{StaticResource CaptionText}" Text="•  Audio is captured in memory and discarded after the request. No temporary audio file is written." />
+                                    <TextBlock Style="{StaticResource CaptionText}" Margin="0,8,0,0" Text="•  The API key is stored in Windows Credential Manager, never in settings, logs or source." />
+                                    <TextBlock Style="{StaticResource CaptionText}" Margin="0,8,0,0" Text="•  Requests use HTTPS only, with a 60 second timeout and a bounded recording size." />
+                                    <TextBlock Style="{StaticResource CaptionText}" Margin="0,8,0,0" Text="•  Logs contain only operational metadata. Audio, transcripts, prompts, request bodies and keys are never logged." />
+                                    <TextBlock Style="{StaticResource CaptionText}" Margin="0,8,0,0" Text="•  The clipboard is restored after insertion when Windows allows it. FlowClone never presses Enter or submits a form." />
+                                </StackPanel>
+
+                                <Border Style="{StaticResource Divider}" />
+
+                                <TextBlock Text="Known limitations" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Style="{StaticResource CaptionText}" Margin="0,8,0,0"
+                                           Text="Secure desktops (UAC, lock screen), elevated apps, some games and remote sessions may block global hotkeys or synthetic paste. When the target window changes, the text is shown with a Copy action instead." />
+
+                                <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                                    <Button Content="Open data folder" Style="{StaticResource SecondaryButton}" Click="OnOpenDataFolder" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

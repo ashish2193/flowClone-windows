@@ -1,0 +1,14 @@
+{
+  "caseId": "N02",
+  "category": "negative",
+  "success": true,
+  "error": null,
+  "errorMessage": null,
+  "status": 200,
+  "elapsedSeconds": 1.57,
+  "promptTokens": 1613,
+  "completionTokens": 16,
+  "audioTokens": 139,
+  "cost": 0.000462,
+  "chars": 80
+}

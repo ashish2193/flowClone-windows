@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FlowClone.Tests/FlowClone.Tests.csproj" />
+    <Project Path="src/FlowClone/FlowClone.csproj" />
+  </Folder>
+</Solution>

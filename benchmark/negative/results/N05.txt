@@ -1,0 +1,5 @@
+A few things I want to do:
+
+- Finish the deck
+- Call the client
+- Send the update

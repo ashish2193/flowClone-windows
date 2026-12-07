@@ -1,0 +1,27 @@
+﻿[
+    {
+        "case":  "N01",
+        "category":  "negative",
+        "audio":  "negative/corpus/N01.wav"
+    },
+    {
+        "case":  "N02",
+        "category":  "negative",
+        "audio":  "negative/corpus/N02.wav"
+    },
+    {
+        "case":  "N03",
+        "category":  "negative",
+        "audio":  "negative/corpus/N03.wav"
+    },
+    {
+        "case":  "N04",
+        "category":  "negative",
+        "audio":  "negative/corpus/N04.wav"
+    },
+    {
+        "case":  "N05",
+        "category":  "negative",
+        "audio":  "negative/corpus/N05.wav"
+    }
+]

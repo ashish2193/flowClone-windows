@@ -1,0 +1,29 @@
+# Build output
+bin/
+obj/
+dist/
+*.user
+*.suo
+.vs/
+.idea/
+TestResults/
+*.trx
+coverage*
+
+# Local logs and temporary files
+*.log
+*.tmp
+
+# Secrets and local credentials (never commit)
+Open router API.txt
+.env
+.env.*
+secrets*
+*.pem
+*.pfx
+*.key
+
+# Private benchmark data: real user recordings, transcripts and mappings
+benchmark/corpus/
+benchmark/private/
+benchmark/results/
