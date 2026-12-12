@@ -20,6 +20,7 @@ Updated: 2026-12-06
 - [x] Latency pass: pinned the Google AI Studio endpoint (default routing sometimes used a 2.5–4 s endpoint), warmed the HTTPS connection during recording, added per-stage timing logs; in-app key-up→insert measured 2.53 s (2.14 s model, 135 ms audio, 190 ms paste) for 19.5 s audio
 - [x] Insertion failure after Right Alt: the injected hotkey release omitted `KEYEVENTF_EXTENDEDKEY`, leaving Alt logically down so `Ctrl+V` became `Ctrl+Alt+V`; fixed, plus a focused-element password probe and immediate stop on capture errors. A UIA paste-verification trial was removed because rich editors report stale values (137 tests)
 - [x] Quiet USB microphone: automatic gain up to +30 dB for inputs that peak below -6 dBFS, a noise-floor-relative speech gate, and dB-scaled level meters. The USB PnP mic measured -34 dBFS and now passes the gate; noise-only clips are still rejected (146 tests; physical retest pending)
+- [x] Packaging: per-user MSI (WiX 5, no admin, Start Menu shortcut) and single-file portable EXE; install, uninstall and launch verified (55.9 MiB / 66.7 MiB)
 - [ ] Physical hotkey/mic/app matrix (Notepad, browser, Word, messenger; unplug/replug; Hindi; 30 s)
 
 ## Decisions locked
@@ -33,5 +34,6 @@ Updated: 2026-12-06
 
 ## Open items
 - Rotate the API key that was stored in `Open router API.txt`.
+- Code signing for the MSI/EXE (SmartScreen currently warns on unsigned files).
 - Physical keyboard/microphone acceptance matrix (see TEST_RESULTS "Not tested").
 - Code signing / MSIX if distribution grows.

@@ -144,6 +144,15 @@ Fixes:
 
 Offline verification on the real USB recording: **+28.4 dB**, peak **-6.0 dBFS**, `speech=True`; the noise-only part of the same recording remains `speech=False`. Laptop-mic field logs show +0…+13 dB with `speech=True`. Tests: 146 passed. Physical USB retest in the installed app is pending.
 
+## Packaging: MSI and portable EXE (2026-12-12)
+
+| Artifact | Build | Size | Verification |
+|---|---|---|---|
+| `dist\FlowClone-1.0.0-win-x64.msi` | `scripts\build-msi.ps1` (WiX 5.0.2, per-user) | 55.9 MiB | Admin extract `/a` exit 0, `FlowClone.exe` present; per-user install to a temp `INSTALLFOLDER` exit 0; uninstall exit 0 and the folder was removed |
+| `dist\FlowClone-1.0.0-win-x64-portable.exe` | `scripts\publish-portable.ps1` (self-contained single file, compressed) | 66.7 MiB | Launched; log showed startup, keyboard hook, microphone prepare and warm-up; stopped afterwards |
+
+Both are unsigned, so Windows SmartScreen may require **More info → Run anyway**. The MSI installs under `%LOCALAPPDATA%\Programs\FlowClone`, adds a Start Menu shortcut and an uninstall entry, and needs no admin rights.
+
 ## UI smoke checks (screenshots reviewed)
 
 - Settings window: Dictation, Microphone, OpenRouter and Privacy tabs; light and dark themes; verified model display; key-missing warning.

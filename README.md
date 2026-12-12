@@ -11,7 +11,19 @@ Built with .NET 10, WPF and WASAPI (NAudio). No driver, no admin rights, no back
 - An OpenRouter API key with credit.
 - No .NET runtime install is needed for the packaged build (self-contained).
 
-## Install
+## Install on a new PC
+
+Choose one of these:
+
+### Option A — MSI installer (recommended)
+
+Run `FlowClone-1.0.0-win-x64.msi`. It installs per-user to `%LOCALAPPDATA%\Programs\FlowClone`, adds a Start Menu shortcut and an entry in **Settings → Apps**, and does not ask for admin rights. Build it with `.\scripts\build-msi.ps1` (needs `dotnet tool install --global wix --version 5.*`).
+
+### Option B — portable EXE
+
+Copy `FlowClone-1.0.0-win-x64-portable.exe` anywhere and run it. No installation and no .NET runtime needed. Build it with `.\scripts\publish-portable.ps1`. Settings and logs go to `%LOCALAPPDATA%\FlowClone`.
+
+### Option C — ZIP + install.ps1
 
 1. Unzip `FlowClone-1.0.0-win-x64.zip`.
 2. Run `install.ps1` (right-click → *Run with PowerShell*, or `powershell -ExecutionPolicy Bypass -File .\install.ps1`).
@@ -20,6 +32,8 @@ Built with .NET 10, WPF and WASAPI (NAudio). No driver, no admin rights, no back
 4. Press **Test connection** to confirm the key, then close Settings.
 
 `uninstall.ps1` removes the app, the shortcut, and asks whether to delete local settings, logs and the saved key.
+
+> The MSI and portable EXE are not code-signed yet, so Windows SmartScreen may show “Windows protected your PC”. Choose **More info → Run anyway**. The app itself needs no admin rights.
 
 ## Use
 
