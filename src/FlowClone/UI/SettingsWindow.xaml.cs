@@ -421,7 +421,7 @@ public partial class SettingsWindow : Window
     {
         Dispatcher.BeginInvoke(() =>
         {
-            LevelMeter.Value = Math.Max(level, LevelMeter.Value * 0.65);
+            LevelMeter.Value = Math.Max(AudioConversion.ToMeterLevel(level), LevelMeter.Value * 0.65);
         });
     }
 
@@ -445,14 +445,16 @@ public partial class SettingsWindow : Window
             await Task.Delay(3000);
             var audio = await _testRecorder.StopAsync();
 
-            if (audio.PeakDb < -45)
+            if (!audio.HasSpeech && audio.PeakDb < -45)
             {
                 TestStatus.Text = "No sound detected. Check the device and Windows input level.";
                 TestStatus.Foreground = (Brush)FindResource("WarningBrush");
             }
             else
             {
-                TestStatus.Text = "Playing back…";
+                TestStatus.Text = audio.GainDb >= 3
+                    ? $"Playing back… (very quiet input, boosted {audio.GainDb:F0} dB)"
+                    : "Playing back…";
                 _player.Play(audio.Wav);
             }
         }

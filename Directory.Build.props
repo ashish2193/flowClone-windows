@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup>
+    <!-- The GitHub repository uses the SHA-256 object format. Microsoft.SourceLink
+         (bundled with the .NET SDK) only accepts 40-character SHA-1 revisions, so
+         it fails the build here. SourceLink is not needed for this app. -->
+    <EnableSourceLink>false</EnableSourceLink>
+  </PropertyGroup>
+</Project>

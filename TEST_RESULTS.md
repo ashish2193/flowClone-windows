@@ -123,6 +123,27 @@ Fixes:
 
 In-app retest (Firefox text box, previously failing): two consecutive dictations inserted correctly, 1.79 s and 1.89 s from key-up. A later ChatGPT dictation inserted correctly as well; the temporary false “Text wasn't inserted” window from the trial verification was removed.
 
+## Quiet USB microphone (2026-12-08)
+
+Reported: the USB PnP microphone records very quietly; the Settings test playback is much fainter than a browser test, and dictation says “No speech detected”.
+
+Measured on the real device at 100% Windows input volume (8 s and 20 s recordings):
+
+| Clip | Peak | Frame peak / mean | ZCR | Old gate |
+|---|---|---|---|---|
+| USB speech | -34.4 dBFS | -42.5 / -51.7 dB | 0.017 | **rejected** (`framePeak > -38` failed) |
+| USB noise only | -44.5 dBFS | -48.3 / -51.6 dB | 0.007 | rejected (correct) |
+| Laptop array (field) | -4 to -19 dBFS | -12 to -24 / -25 to -30 dB | 0.01–0.05 | accepted |
+
+Fixes:
+
+- `AudioConversion.ApplySpeechGain`: raises inputs that peak below -6 dBFS to -6 dBFS, capped at +30 dB; no gain for loud audio, digital silence, or peaks below -70 dBFS. Applied to the uploaded WAV and the Settings test playback, after the speech decision.
+- `Analyze`: the fixed `framePeak > -38 dBFS` gate is replaced by a noise-floor-relative test — 20th-percentile frame level, peak at least 8 dB above it, at least five frames above floor+6 dB, frame peak > mean+2 dB, ZCR < 0.35. This keeps quiet speech and still rejects hum/noise/clicks.
+- Level meters map -60…0 dBFS instead of linear amplitude, so a -34 dBFS mic visibly moves the bar; the Settings test reports “very quiet input, boosted N dB”.
+- `Directory.Build.props` disables SourceLink for the SHA-256 GitHub repository (SourceLink accepts only SHA-1 and failed the build).
+
+Offline verification on the real USB recording: **+28.4 dB**, peak **-6.0 dBFS**, `speech=True`; the noise-only part of the same recording remains `speech=False`. Laptop-mic field logs show +0…+13 dB with `speech=True`. Tests: 146 passed. Physical USB retest in the installed app is pending.
+
 ## UI smoke checks (screenshots reviewed)
 
 - Settings window: Dictation, Microphone, OpenRouter and Privacy tabs; light and dark themes; verified model display; key-missing warning.

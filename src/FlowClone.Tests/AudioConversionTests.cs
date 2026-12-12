@@ -131,6 +131,93 @@ public class AudioConversionTests
         Assert.InRange(reader.TotalTime.TotalSeconds, 0.97, 1.03);
     }
 
+    [Fact]
+    public void ApplySpeechGain_QuietSpeech_IsRaisedAndPassesTheGate()
+    {
+        // ~-34 dBFS peaks, like the quiet USB microphone.
+        var samples = new short[16000];
+        for (var i = 0; i < samples.Length; i++)
+        {
+            var on = (i / 3200) % 2 == 0;
+            samples[i] = on
+                ? (short)(Math.Sin(2 * Math.PI * 440 * i / 16000.0) * 600)
+                : (short)0;
+        }
+
+        var gain = AudioConversion.ApplySpeechGain(BuildWav(samples));
+        var stats = AudioConversion.Analyze(gain.Wav);
+
+        Assert.InRange(gain.GainDb, 20, 30);
+        Assert.InRange(stats.PeakDb, -8.0, -4.0);
+        Assert.True(stats.HasSpeech, $"framePeak={stats.FramePeakDb:F1} frameMean={stats.FrameMeanDb:F1}");
+    }
+
+    [Fact]
+    public void ApplySpeechGain_LoudAudio_IsUnchanged()
+    {
+        var samples = new short[8000];
+        for (var i = 0; i < samples.Length; i++)
+        {
+            samples[i] = (short)(Math.Sin(2 * Math.PI * 440 * i / 16000.0) * 20000);
+        }
+
+        var wav = BuildWav(samples);
+        var gain = AudioConversion.ApplySpeechGain(wav);
+
+        Assert.Equal(0, gain.GainDb);
+        Assert.Same(wav, gain.Wav);
+    }
+
+    [Fact]
+    public void ApplySpeechGain_Silence_IsUnchanged()
+    {
+        var wav = BuildWav(new short[8000]);
+        var gain = AudioConversion.ApplySpeechGain(wav);
+
+        Assert.Equal(0, gain.GainDb);
+        Assert.Same(wav, gain.Wav);
+    }
+
+    [Fact]
+    public void ApplySpeechGain_DeadMicrophone_IsNotAmplified()
+    {
+        var samples = new short[8000];
+        for (var i = 0; i < samples.Length; i++)
+        {
+            samples[i] = 5;
+        }
+
+        var gain = AudioConversion.ApplySpeechGain(BuildWav(samples));
+
+        Assert.Equal(0, gain.GainDb);
+    }
+
+    [Fact]
+    public void ApplySpeechGain_IsCappedAtThirtyDecibels()
+    {
+        var samples = new short[8000];
+        for (var i = 0; i < samples.Length; i++)
+        {
+            samples[i] = (short)(Math.Sin(2 * Math.PI * 440 * i / 16000.0) * 200);
+        }
+
+        var gain = AudioConversion.ApplySpeechGain(BuildWav(samples));
+        var stats = AudioConversion.Analyze(gain.Wav);
+
+        Assert.InRange(gain.GainDb, 29.9, 30.1);
+        Assert.InRange(stats.PeakDb, -15.5, -13.0);
+    }
+
+    [Theory]
+    [InlineData(0f, 0f)]
+    [InlineData(0.001f, 0f)]
+    [InlineData(0.01f, 0.333f)]
+    [InlineData(1f, 1f)]
+    public void ToMeterLevel_UsesDecibelScale(float amplitude, float expected)
+    {
+        Assert.InRange(AudioConversion.ToMeterLevel(amplitude), expected - 0.03f, expected + 0.03f);
+    }
+
     private static byte[] BuildWav(short[] samples, int sampleRate = 16000, short channels = 1, short bits = 16)
     {
         var dataSize = samples.Length * sizeof(short);

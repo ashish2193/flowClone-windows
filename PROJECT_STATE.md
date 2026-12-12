@@ -19,6 +19,7 @@ Updated: 2026-12-06
 - [x] Microphone hot-plug recovery: a missing saved endpoint falls back to the Windows default at capture start and is auto-adopted (with a tray notice) after a 2 s settle; settings and pill show the device actually used (128 tests)
 - [x] Latency pass: pinned the Google AI Studio endpoint (default routing sometimes used a 2.5–4 s endpoint), warmed the HTTPS connection during recording, added per-stage timing logs; in-app key-up→insert measured 2.53 s (2.14 s model, 135 ms audio, 190 ms paste) for 19.5 s audio
 - [x] Insertion failure after Right Alt: the injected hotkey release omitted `KEYEVENTF_EXTENDEDKEY`, leaving Alt logically down so `Ctrl+V` became `Ctrl+Alt+V`; fixed, plus a focused-element password probe and immediate stop on capture errors. A UIA paste-verification trial was removed because rich editors report stale values (137 tests)
+- [x] Quiet USB microphone: automatic gain up to +30 dB for inputs that peak below -6 dBFS, a noise-floor-relative speech gate, and dB-scaled level meters. The USB PnP mic measured -34 dBFS and now passes the gate; noise-only clips are still rejected (146 tests; physical retest pending)
 - [ ] Physical hotkey/mic/app matrix (Notepad, browser, Word, messenger; unplug/replug; Hindi; 30 s)
 
 ## Decisions locked
@@ -28,6 +29,7 @@ Updated: 2026-12-06
 - Secret storage: Windows Credential Manager (UTF-8 blob, zeroed).
 - Audio stays in memory (no temp file), hard-capped at 64 MB raw.
 - Device changes detected by 3 s endpoint snapshot poll.
+- GitHub repository uses the SHA-256 object format; `Directory.Build.props` disables SourceLink, which only accepts SHA-1 revisions.
 
 ## Open items
 - Rotate the API key that was stored in `Open router API.txt`.

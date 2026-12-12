@@ -19,7 +19,8 @@ public sealed record RecordedAudio(
     double RmsDb,
     bool HasSpeech,
     string DeviceId,
-    string DeviceName);
+    string DeviceName,
+    double GainDb);
 
 /// <summary>Result of starting capture: the endpoint actually used.</summary>
 public sealed record MicrophoneStart(
@@ -306,12 +307,17 @@ public sealed class AudioRecorder : IDisposable
 
         byte[] wav;
         AudioStats stats;
+        double gainDb;
         try
         {
-            (wav, stats) = await Task.Run(() =>
+            (wav, stats, gainDb) = await Task.Run(() =>
             {
                 var converted = AudioConversion.ToWav16kMono(raw, format);
-                return (converted, AudioConversion.Analyze(converted));
+                // Decide on speech from the natural level, then boost only the
+                // audio sent to the model and played back.
+                var analyzed = AudioConversion.Analyze(converted);
+                var gain = AudioConversion.ApplySpeechGain(converted);
+                return (gain.Wav, analyzed, gain.GainDb);
             }).ConfigureAwait(true);
         }
         catch (Exception ex)
@@ -322,7 +328,7 @@ public sealed class AudioRecorder : IDisposable
         SafeLog.Info(
             $"Recording stopped: {stats.Duration.TotalSeconds:F1}s, peak {stats.PeakDb:F0} dBFS, " +
             $"frame {stats.FramePeakDb:F0}/{stats.FrameMeanDb:F0} dB, zcr {stats.ZeroCrossingRate:F2}, " +
-            $"speech={stats.HasSpeech}.");
+            $"speech={stats.HasSpeech}, input gain +{gainDb:F0} dB.");
 
         return new RecordedAudio(
             wav,
@@ -331,7 +337,8 @@ public sealed class AudioRecorder : IDisposable
             stats.RmsDb,
             stats.HasSpeech,
             ResolvedDeviceId,
-            ResolvedDeviceName);
+            ResolvedDeviceName,
+            gainDb);
     }
 
     /// <summary>Stops capture and discards the audio (cancel path).</summary>

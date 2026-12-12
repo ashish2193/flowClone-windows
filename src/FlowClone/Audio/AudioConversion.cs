@@ -1,7 +1,10 @@
+using System.Text;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 
 namespace FlowClone.Audio;
+
+public sealed record GainResult(byte[] Wav, double GainDb);
 
 public sealed record AudioStats(
     TimeSpan Duration,
@@ -38,6 +41,125 @@ public static class AudioConversion
         using var output = new MemoryStream();
         WaveFileWriter.WriteWavFileToStream(output, provider);
         return output.ToArray();
+    }
+
+    /// <summary>
+    /// Raises a very quiet microphone to a usable level. USB headsets and some
+    /// laptop arrays can peak 25-30 dB below normal speech even at 100% Windows
+    /// volume; the fixed speech gate then rejects real words, and the model gets
+    /// an almost silent clip. Gain is capped and never applied to near-silence,
+    /// so dead microphones and loud inputs are left untouched.
+    /// </summary>
+    public static GainResult ApplySpeechGain(
+        byte[] wav,
+        double targetPeakDb = -6.0,
+        double maxGainDb = 30.0,
+        double minPeakDb = -70.0)
+    {
+        if (!TryFindPcm16Mono(wav, out var dataOffset, out var dataLength))
+        {
+            return new GainResult(wav, 0);
+        }
+
+        var peak = 0;
+        for (var i = 0; i + 1 < dataLength; i += 2)
+        {
+            var sample = (short)(wav[dataOffset + i] | (wav[dataOffset + i + 1] << 8));
+            var magnitude = Math.Abs((int)sample);
+            if (magnitude > peak)
+            {
+                peak = magnitude;
+            }
+        }
+
+        if (peak == 0)
+        {
+            return new GainResult(wav, 0);
+        }
+
+        var peakDb = 20 * Math.Log10(peak / 32768.0);
+        if (peakDb >= targetPeakDb || peakDb < minPeakDb)
+        {
+            return new GainResult(wav, 0);
+        }
+
+        var gain = Math.Min(
+            Math.Pow(10, (targetPeakDb - peakDb) / 20),
+            Math.Pow(10, maxGainDb / 20));
+
+        var result = (byte[])wav.Clone();
+        for (var i = 0; i + 1 < dataLength; i += 2)
+        {
+            var sample = (short)(wav[dataOffset + i] | (wav[dataOffset + i + 1] << 8));
+            var scaled = (int)Math.Round(sample * gain);
+            var clamped = (short)Math.Clamp(scaled, short.MinValue, short.MaxValue);
+            result[dataOffset + i] = (byte)(clamped & 0xFF);
+            result[dataOffset + i + 1] = (byte)((clamped >> 8) & 0xFF);
+        }
+
+        return new GainResult(result, 20 * Math.Log10(gain));
+    }
+
+    /// <summary>Maps a linear 0..1 peak to a -60..0 dBFS meter scale.</summary>
+    public static float ToMeterLevel(float amplitude)
+    {
+        if (amplitude <= 0f)
+        {
+            return 0f;
+        }
+
+        var db = 20 * Math.Log10(amplitude);
+        return (float)Math.Clamp((db + 60) / 60, 0, 1);
+    }
+
+    private static bool TryFindPcm16Mono(byte[] wav, out int dataOffset, out int dataLength)
+    {
+        dataOffset = 0;
+        dataLength = 0;
+
+        if (wav.Length < 44 ||
+            wav[0] != 'R' || wav[1] != 'I' || wav[2] != 'F' || wav[3] != 'F' ||
+            wav[8] != 'W' || wav[9] != 'A' || wav[10] != 'V' || wav[11] != 'E')
+        {
+            return false;
+        }
+
+        var isPcm16Mono = false;
+        var position = 12;
+        while (position + 8 <= wav.Length)
+        {
+            var id = Encoding.ASCII.GetString(wav, position, 4);
+            var size = BitConverter.ToInt32(wav, position + 4);
+            var body = position + 8;
+
+            if (id == "fmt ")
+            {
+                if (size < 16 || body + 16 > wav.Length)
+                {
+                    return false;
+                }
+
+                var format = BitConverter.ToInt16(wav, body);
+                var channels = BitConverter.ToInt16(wav, body + 2);
+                var bits = BitConverter.ToInt16(wav, body + 14);
+                isPcm16Mono = format == 1 && channels == 1 && bits == 16;
+            }
+            else if (id == "data")
+            {
+                if (!isPcm16Mono)
+                {
+                    return false;
+                }
+
+                dataOffset = body;
+                dataLength = Math.Min(size, wav.Length - body);
+                return dataLength > 0;
+            }
+
+            position = body + size + (size & 1);
+        }
+
+        return false;
     }
 
     public static AudioStats Analyze(byte[] wav)
@@ -106,13 +228,20 @@ public static class AudioConversion
         var activeFrames = frameDbs.Count(db => db > -42);
         var zcr = sampleCount > 0 ? (double)zeroCrossings / sampleCount : 0;
 
-        // Speech has bursts well above the noise floor (frame peak above frame
-        // mean) and a low zero-crossing rate. Room hum sits around -45 dBFS and
-        // uniform noise crosses zero constantly; both are rejected so the model
-        // never invents text for an empty or noisy clip.
-        var hasSpeech = framePeakDb > -38
-            && activeFrames >= 5
-            && framePeakDb - frameMeanDb > 2.0
+        // Speech is a burst above the recording's own noise floor. Using a
+        // relative floor (20th percentile) instead of a fixed -38 dBFS gate
+        // keeps very quiet USB microphones working while still rejecting room
+        // hum, steady noise and a lone click. Uniform noise is rejected by ZCR.
+        var sortedFrames = frameDbs.OrderBy(db => db).ToList();
+        var noiseFloorDb = sortedFrames.Count > 0
+            ? sortedFrames[Math.Clamp((int)(sortedFrames.Count * 0.2), 0, sortedFrames.Count - 1)]
+            : -96;
+        var speechFrames = frameDbs.Count(db => db > noiseFloorDb + 6);
+        var peakOverMean = framePeakDb - frameMeanDb;
+
+        var hasSpeech = (framePeakDb > -38 || framePeakDb - noiseFloorDb > 8)
+            && speechFrames >= 5
+            && peakOverMean > 2.0
             && zcr < 0.35;
 
         return new AudioStats(

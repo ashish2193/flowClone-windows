@@ -4,6 +4,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using FlowClone.Audio;
 using FlowClone.Interop;
 using Rectangle = System.Windows.Shapes.Rectangle;
 
@@ -61,7 +62,7 @@ public partial class OverlayWindow : Window
 
     public void SetMicrophone(string microphoneName) => MicText.Text = microphoneName;
 
-    public void SetLevel(float level) => _targetLevel = Math.Clamp(level, 0f, 1f);
+    public void SetLevel(float level) => _targetLevel = AudioConversion.ToMeterLevel(level);
 
     public void SetElapsed(TimeSpan elapsed) =>
         TimerText.Text = $"{(int)elapsed.TotalMinutes}:{elapsed.Seconds:00}";
